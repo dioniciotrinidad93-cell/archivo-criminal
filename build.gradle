@@ -35,6 +35,17 @@ if (casoTexto.exists()) {
     new File(carpetaAssets, 'caso.txt').bytes = casoTexto.bytes
 }
 
+// Logo: esposas de policía, creado al compilar
+def dibujos = file('src/main/res/drawable')
+dibujos.mkdirs()
+def anillo = { x -> "<path android:strokeColor=\"#FFD54F\" android:strokeWidth=\"7\" android:fillColor=\"#00000000\" android:pathData=\"M${x},64a15,15 0 1,0 30,0a15,15 0 1,0 -30,0\"/>" }
+new File(dibujos, 'icono_esposas.xml').text = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#16233D" android:pathData="M2,54a52,52 0 1,0 104,0a52,52 0 1,0 -104,0"/>
+    ${anillo(17)}
+    ${anillo(61)}
+    <path android:strokeColor="#CFD8DC" android:strokeWidth="4" android:fillColor="#00000000" android:pathData="M32,49L32,42 M76,49L76,42 M32,38a6,4 0 1,0 12,0a6,4 0 1,0 -12,0 M42,34a6,4 0 1,0 12,0a6,4 0 1,0 -12,0 M54,34a6,4 0 1,0 12,0a6,4 0 1,0 -12,0 M64,38a6,4 0 1,0 12,0a6,4 0 1,0 -12,0"/>
+</vector>"""
+
 android {
     namespace 'com.karime.archivocriminal'
     compileSdk 36
@@ -46,7 +57,7 @@ android {
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
         // Al publicar una versión nueva de Karime, subir este número:
         // la etiqueta de Releases y el botón de actualizaciones lo usan.
-        versionName '1.1'
+        versionName '2.0'
     }
 
     sourceSets {

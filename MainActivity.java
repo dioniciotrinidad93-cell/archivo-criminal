@@ -7,6 +7,11 @@ import android.net.Uri;
 import android.os.*;
 import android.speech.tts.*;
 import android.widget.*;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.view.View;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -24,17 +29,26 @@ public class MainActivity extends Activity {
     private static final String REPO = "dioniciotrinidad93-cell/archivo-criminal";
     static final String[] ROLES = {"Narrador","Detective","Compañero","Forense","Testigo","Perito","Sospechoso","AbogadoDefensa","AbogadaVíctima"};
     SharedPreferences p;
-    TextToSpeech tts;
-    boolean listo, enMenu, conMusica = true;
+    static final float[] TONOS = {1f, .9f, 1.1f, 1.2f, 1.3f, .8f, .65f, .75f, 1.4f};
+    static final int[] COLORES = {0xFFFFD54F, 0xFF4FC3F7, 0xFF81C784, 0xFFCE93D8, 0xFFFFAB91, 0xFF80CBC4, 0xFFEF9A9A, 0xFFB0BEC5, 0xFFF48FB1};
+    SharedPreferences p;
+    boolean enMenu, ocupado, conMusica = true;
     MediaPlayer melodia;
     LinearLayout caja;
-    final List<List<String>> niveles = new ArrayList<>();
+    int caso, turno;
+    final List<List<List<String>>> casos = new ArrayList<>();
+    final List<String> titulos = new ArrayList<>();
+    final Map<String, TextToSpeech> motores = new HashMap<>();
+    final Set<String> listos = new HashSet<>(), fallidos = new HashSet<>();
+    final ArrayDeque<String[]> cola = new ArrayDeque<>();
+    final Handler ui = new Handler(Looper.getMainLooper());
+    final Sonidos sonidos = new Sonidos();
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         p = getSharedPreferences("juego", 0);
         cargar();
-        iniciarVoz();
+        motor(motorDe("Narrador"));
         conMusica = p.getBoolean("musica", true);
         melodia = prepararMusica();
         if (conMusica && melodia != null) melodia.start();
@@ -45,42 +59,103 @@ public class MainActivity extends Activity {
         try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("caso.txt"), "UTF-8"))) {
             String s;
             while ((s = r.readLine()) != null) {
-                if (s.startsWith("#")) niveles.add(new ArrayList<String>());
-                if (!s.isEmpty()) niveles.get(niveles.size() - 1).add(s);
+                if (s.startsWith("%")) { casos.add(new ArrayList<List<String>>()); titulos.add(s.substring(1)); }
+                else if (s.startsWith("#")) casos.get(casos.size() - 1).add(new ArrayList<String>(Collections.singletonList(s)));
+                else if (!s.isEmpty()) { List<List<String>> c = casos.get(casos.size() - 1); c.get(c.size() - 1).add(s); }
             }
         } catch (IOException e) { throw new RuntimeException(e); }
     }
 
-    void iniciarVoz() {
-        if (tts != null) tts.shutdown();
-        listo = false;
-        TextToSpeech.OnInitListener l = estado -> {
-            listo = estado == TextToSpeech.SUCCESS;
-            if (listo) tts.setLanguage(new Locale("es", "MX"));
-        };
-        String motor = p.getString("motor", null);
-        tts = motor == null ? new TextToSpeech(this, l) : new TextToSpeech(this, l, motor);
+    // ---------- Voces: cada personaje puede usar su propio motor ----------
+    String motorDe(String r) { return p.getString("motor" + r, p.getString("motor", "")); }
+
+    TextToSpeech motor(String nombre) {
+        TextToSpeech t = motores.get(nombre);
+        if (t != null) return t;
+        TextToSpeech.OnInitListener l = estado -> ui.post(() -> {
+            if (estado == TextToSpeech.SUCCESS) listos.add(nombre);
+            else fallidos.add(nombre);
+            if (ocupado) { ocupado = false; siguiente(); }
+        });
+        t = nombre.isEmpty() ? new TextToSpeech(this, l) : new TextToSpeech(this, l, nombre);
+        t.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            public void onStart(String id) {}
+            public void onDone(String id) { termino(id); }
+            public void onError(String id) { termino(id); }
+        });
+        motores.put(nombre, t);
+        return t;
+    }
+
+    void termino(String id) {
+        ui.post(() -> { if (id.equals("t" + turno)) { ocupado = false; siguiente(); } });
     }
 
     void hablar(String rol, String texto) {
-        if (!listo) { aviso("La voz aún no está lista. Intente de nuevo."); return; }
-        tts.setLanguage(new Locale("es", "MX"));
-        String nombre = p.getString("voz" + rol, "");
-        if (tts.getVoices() != null)
-            for (Voice v : tts.getVoices()) if (v.getName().equals(nombre)) tts.setVoice(v);
-        tts.setSpeechRate(p.getFloat("vel" + rol, 1f));
-        tts.setPitch(p.getFloat("tono" + rol, 1f));
-        tts.speak(texto, TextToSpeech.QUEUE_ADD, null, "t" + System.nanoTime());
+        cola.add(new String[]{rol, texto});
+        if (!ocupado) siguiente();
     }
 
-    void callar() { if (tts != null) tts.stop(); }
+    // Habla una frase a la vez para que distintos motores no se encimen
+    void siguiente() {
+        String[] f = cola.peek();
+        if (f == null) return;
+        String nombre = motorDe(f[0]);
+        if (fallidos.contains(nombre)) nombre = "";
+        if (fallidos.contains(nombre)) { cola.clear(); aviso("No se pudo iniciar la voz del teléfono."); return; }
+        TextToSpeech t = motor(nombre);
+        ocupado = true;
+        if (!listos.contains(nombre)) return;
+        cola.poll();
+        int i = Math.max(0, Arrays.asList(ROLES).indexOf(f[0]));
+        t.setLanguage(new Locale("es", "MX"));
+        List<Voice> v = vocesEs(t);
+        String elegida = p.getString("voz" + f[0], "");
+        Voice usar = null;
+        for (Voice x : v) if (x.getName().equals(elegida)) usar = x;
+        if (usar == null) { // sin elección: repartir voces distintas
+            List<Voice> locales = new ArrayList<>();
+            for (Voice x : v) if (!x.isNetworkConnectionRequired()) locales.add(x);
+            if (!locales.isEmpty()) usar = locales.get(i % locales.size());
+        }
+        if (usar != null) t.setVoice(usar);
+        t.setSpeechRate(p.getFloat("vel" + f[0], 1f));
+        t.setPitch(p.getFloat("tono" + f[0], TONOS[i]));
+        turno++;
+        if (t.speak(f[1], TextToSpeech.QUEUE_FLUSH, null, "t" + turno) != TextToSpeech.SUCCESS) { ocupado = false; siguiente(); }
+    }
+
+    List<Voice> vocesEs(TextToSpeech t) {
+        List<Voice> v = new ArrayList<>();
+        try {
+            for (Voice x : t.getVoices())
+                if (x.getLocale().getLanguage().startsWith("es") && !x.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) v.add(x);
+        } catch (Exception e) { /* algunos motores no entregan lista */ }
+        Collections.sort(v, (a, b) -> a.getName().compareTo(b.getName()));
+        return v;
+    }
+
+    void callar() {
+        cola.clear(); ocupado = false; turno++;
+        for (TextToSpeech t : motores.values()) t.stop();
+    }
+
     void aviso(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+
+    // ---------- Apariencia ----------
+    GradientDrawable fondo(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(32);
+        return g;
+    }
 
     void pantalla(String titulo) {
         callar();
         enMenu = false;
         ScrollView sv = new ScrollView(this);
         sv.setFitsSystemWindows(true);
+        sv.setBackgroundColor(0xFF0B1426);
         caja = new LinearLayout(this);
         caja.setOrientation(LinearLayout.VERTICAL);
         caja.setPadding(32, 32, 32, 32);
@@ -88,6 +163,8 @@ public class MainActivity extends Activity {
         setContentView(sv);
         TextView t = texto(titulo);
         t.setTextSize(p.getInt("letra", 22) + 6);
+        t.setTextColor(0xFFFFD54F);
+        t.setTypeface(Typeface.SERIF, Typeface.BOLD);
         if (Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true);
     }
 
@@ -95,10 +172,29 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(s);
         t.setTextSize(p.getInt("letra", 22));
-        t.setPadding(0, 16, 0, 16);
+        t.setTextColor(0xFFFFFFFF);
+        t.setPadding(16, 16, 16, 16);
         t.setFocusable(true);
         caja.addView(t);
         return t;
+    }
+
+    void tarjeta(String rol, String dicho) {
+        SpannableString s = new SpannableString(etiqueta(rol) + "\n" + dicho);
+        int i = Math.max(0, Arrays.asList(ROLES).indexOf(rol));
+        s.setSpan(new ForegroundColorSpan(COLORES[i]), 0, etiqueta(rol).length(), 0);
+        s.setSpan(new StyleSpan(Typeface.BOLD), 0, etiqueta(rol).length(), 0);
+        TextView t = texto("");
+        t.setText(s);
+        t.setBackground(fondo(0xFF16233D));
+        t.setPadding(32, 24, 32, 24);
+        separar(t);
+    }
+
+    void separar(View v) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 12, 0, 12);
+        v.setLayoutParams(lp);
     }
 
     void boton(String s, Runnable r) {
@@ -106,158 +202,262 @@ public class MainActivity extends Activity {
         b.setText(s);
         b.setAllCaps(false);
         b.setTextSize(p.getInt("letra", 22));
+        b.setTextColor(0xFF0B1426);
+        b.setBackground(fondo(0xFFFFD54F));
+        b.setPadding(24, 28, 24, 28);
         b.setOnClickListener(v -> r.run());
         caja.addView(b);
+        separar(b);
+    }
+
+    // ---------- Juego ----------
+    String suf() { return caso == 0 ? "" : "2"; }
+    boolean mujer() { return p.getBoolean("mujer", false); }
+    String compa() { return p.getString("compa", mujer() ? "Marina" : "Mateo"); }
+    String etiqueta(String r) {
+        if (r.equals("Compañero")) return compa() + (mujer() ? ", compañera" : ", compañero");
+        if (r.equals("AbogadoDefensa")) return "Abogado de la defensa";
+        if (r.equals("AbogadaVíctima")) return "Abogada de la víctima";
+        return r;
+    }
+    String poner(String s) {
+        s = s.replace("Mateo Ríos", compa()).replace("Mateo", compa());
+        return mujer() ? s.replace("su compañero", "su compañera") : s;
+    }
+
+    void sonido(String s) {
+        int v = p.getInt("sonido", 2);
+        if (v > 0) sonidos.tocar(s, v == 1 ? .35f : 1f);
+    }
+
+    void vibrar(long... patron) {
+        Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (p.getBoolean("vibra", true) && v != null) v.vibrate(patron, -1);
+    }
+
+    String rango() {
+        int resueltos = p.getInt("nivel", 0) + p.getInt("nivel2", 0);
+        int puntos = resueltos * 2 - p.getInt("fallos", 0) - p.getInt("fallos2", 0);
+        return puntos >= 18 ? "Detective maestro" : puntos >= 12 ? "Inspector" : puntos >= 6 ? "Investigador" : "Novato";
     }
 
     void menu() {
         pantalla("Archivo Criminal");
         enMenu = true;
-        int n = p.getInt("nivel", 0);
-        if (n < niveles.size()) boton(n == 0 ? "Comenzar caso: La última página" : "Continuar caso", this::nivel);
-        boton("Mi novela criminal", this::novela);
-        boton("Nueva partida", () -> new AlertDialog.Builder(this).setMessage("¿Borrar el avance y empezar de nuevo?")
-            .setPositiveButton("Sí", (d, w) -> { p.edit().remove("nivel").remove("novela").remove("fallos").apply(); menu(); })
-            .setNegativeButton("No", null).show());
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.icono_esposas);
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        caja.addView(logo, 0, new LinearLayout.LayoutParams(-1, 360));
+        texto("Su rango: " + rango());
+        for (int i = 0; i < casos.size(); i++) {
+            final int c = i;
+            int n = p.getInt(i == 0 ? "nivel" : "nivel2", 0);
+            boton("Caso " + (i + 1) + ": " + titulos.get(i) + (n >= casos.get(i).size() ? " (resuelto)" : ""), () -> { caso = c; abrirCaso(); });
+        }
+        boton("Mi compañero de investigación", this::companero);
         boton("Configurar voces", this::voces);
-        boton("Cambiar tamaño de letra", () -> {
-            int t = p.getInt("letra", 22) + 4;
-            p.edit().putInt("letra", t > 34 ? 18 : t).apply();
-            menu();
-        });
+        boton("Sonidos, vibración y letra", this::opciones);
         boton("Biblioteca de dominio público", this::biblioteca);
-        boton(conMusica ? "Música: activada" : "Música: desactivada", () -> {
-            conMusica = !conMusica;
-            p.edit().putBoolean("musica", conMusica).apply();
-            if (melodia != null) {
-                if (conMusica) melodia.start();
-                else if (melodia.isPlaying()) melodia.pause();
-            }
-            menu();
-        });
         boton("Buscar actualizaciones", this::buscarActualizacion);
         boton("Salir del juego", this::finish);
     }
 
+    void abrirCaso() {
+        pantalla(titulos.get(caso));
+        if (p.getInt("nivel" + suf(), 0) < casos.get(caso).size()) boton("Jugar", this::nivel);
+        boton("Libreta de pistas", this::libreta);
+        boton("Mi novela criminal", this::novela);
+        boton("Empezar este caso de nuevo", () -> new AlertDialog.Builder(this).setMessage("¿Borrar el avance de este caso?")
+            .setPositiveButton("Sí", (d, w) -> { p.edit().remove("nivel" + suf()).remove("novela" + suf()).remove("fallos" + suf()).apply(); abrirCaso(); })
+            .setNegativeButton("No", null).show());
+        boton("Volver al menú", this::menu);
+    }
+
+    void libreta() {
+        pantalla("Libreta de pistas");
+        List<List<String>> c = casos.get(caso);
+        int hasta = Math.min(p.getInt("nivel" + suf(), 0) + 1, c.size());
+        for (int i = 0; i < hasta; i++)
+            for (String s : c.get(i)) {
+                if (s.startsWith("!")) texto("Pista: " + s.substring(1));
+                else if (s.startsWith("Testigo|") || s.startsWith("Sospechoso|") || s.startsWith("Perito|")) {
+                    String[] d = s.split("\\|", 2);
+                    tarjeta(d[0], d[1]);
+                }
+            }
+        boton("Volver al caso", this::abrirCaso);
+    }
+
     void nivel() {
-        int n = p.getInt("nivel", 0);
-        List<String> l = niveles.get(n);
-        pantalla(l.get(0).substring(1));
+        int n = p.getInt("nivel" + suf(), 0);
+        List<String> l = casos.get(caso).get(n);
+        String titulo = l.get(0).substring(1);
+        pantalla(titulo);
         List<String[]> dialogos = new ArrayList<>();
         List<String> opciones = new ArrayList<>();
-        String pregunta = null;
+        String pregunta = null, ayuda = null, ambiente = null;
         for (String s : l.subList(1, l.size())) {
-            if (s.startsWith("?")) pregunta = s.substring(1);
-            else if (s.startsWith("+") || s.startsWith("-")) opciones.add(s);
+            char c = s.charAt(0);
+            if (c == '?') pregunta = s.substring(1);
+            else if (c == '+' || c == '-' || c == '~') opciones.add(s);
+            else if (c == '=') ayuda = s.substring(1);
+            else if (c == '@') ambiente = s.substring(1);
+            else if (c == '!') texto("Nueva pista: " + s.substring(1));
             else {
                 String[] d = s.split("\\|", 2);
+                d[1] = poner(d[1]);
                 dialogos.add(d);
-                texto(d[0] + ": " + d[1]);
+                tarjeta(d[0], d[1]);
             }
         }
+        if (ambiente != null) { sonido(ambiente); vibrar(0, 40, 80, 40, 80, 40); }
         boton("Escuchar escena", () -> { callar(); for (String[] d : dialogos) hablar(d[0], d[1]); });
         boton("Detener narración", this::callar);
-        if (pregunta == null) {
-            boton("Cerrar el caso", () -> {
-                guardar(l.get(0).substring(1), dialogos, "");
-                p.edit().putInt("nivel", n + 1).apply();
-                novela();
-            });
-        } else {
-            final String q = pregunta;
+        if (pregunta == null) boton("Cerrar el caso", () -> {
+            guardar(titulo, dialogos, "");
+            p.edit().putInt("nivel" + suf(), n + 1).apply();
+            novela();
+        });
+        else {
+            final String q = pregunta, h = ayuda;
             texto(q);
+            Collections.shuffle(opciones);
             boton("Escuchar pregunta y opciones", () -> {
                 callar();
-                hablar("Compañero", q);
-                for (int i = 2; i < caja.getChildCount(); i++) {
-                    View v = caja.getChildAt(i);
-                    if (v.getTag() != null) hablar("Compañero", (String) v.getTag());
-                }
+                hablar("Narrador", q);
+                for (String o : opciones) hablar("Narrador", o.substring(1).split("\\|")[0]);
             });
-            Collections.shuffle(opciones);
             for (String o : opciones) {
                 String[] x = o.substring(1).split("\\|", 2);
                 boton(x[0], () -> {
                     callar();
                     boolean bien = o.startsWith("+");
                     if (bien) {
-                        guardar(l.get(0).substring(1), dialogos, x[1]);
-                        p.edit().putInt("nivel", n + 1).apply();
-                    } else p.edit().putInt("fallos", p.getInt("fallos", 0) + 1).apply();
-                    AlertDialog.Builder a = new AlertDialog.Builder(this)
-                        .setTitle(bien ? "Buena deducción" : "Revise las pistas")
+                        guardar(titulo, dialogos, x[1]);
+                        p.edit().putInt("nivel" + suf(), n + 1).apply();
+                        vibrar(0, 100, 100, 100);
+                    } else {
+                        p.edit().putInt("fallos" + suf(), p.getInt("fallos" + suf(), 0) + 1).apply();
+                        if (o.startsWith("~")) p.edit().putString("novela" + suf(), p.getString("novela" + suf(), "") + "Un giro inesperado\n" + x[1] + "\n").apply();
+                        vibrar(0, 600);
+                    }
+                    new AlertDialog.Builder(this)
+                        .setTitle(bien ? "Buena deducción" : o.startsWith("~") ? "La historia toma otro rumbo" : "Revise las pistas")
                         .setMessage(x[1]).setCancelable(false)
-                        .setPositiveButton(bien ? "Siguiente nivel" : "Intentar otra vez",
-                            (d, w) -> { callar(); if (bien) nivel(); });
-                    a.show();
+                        .setPositiveButton(bien ? "Siguiente nivel" : "Intentar otra vez", (d, w) -> { if (bien) nivel(); })
+                        .show();
                 });
-                caja.getChildAt(caja.getChildCount() - 1).setTag(x[0]);
             }
+            if (h != null) boton("Pedir una pista a " + compa(), () -> { aviso(h); callar(); hablar("Compañero", h); });
         }
-        boton("Volver al menú", this::menu);
+        boton("Volver al caso", this::abrirCaso);
     }
 
     void guardar(String titulo, List<String[]> dialogos, String resultado) {
-        StringBuilder s = new StringBuilder(p.getString("novela", ""));
+        StringBuilder s = new StringBuilder(p.getString("novela" + suf(), ""));
         s.append(titulo).append("\n");
         for (String[] d : dialogos) {
             if (d[0].equals("Narrador")) s.append(d[1]).append("\n");
-            else s.append("—").append(d[1]).append(" (").append(d[0]).append(")\n");
+            else s.append("—").append(d[1]).append(" (").append(etiqueta(d[0])).append(")\n");
         }
         if (!resultado.isEmpty()) s.append(resultado).append("\n");
-        p.edit().putString("novela", s.append("\n").toString()).apply();
+        p.edit().putString("novela" + suf(), s.append("\n").toString()).apply();
     }
 
     void novela() {
-        pantalla("Mi novela criminal");
-        String s = p.getString("novela", "");
+        pantalla("Mi novela: " + titulos.get(caso));
+        String s = p.getString("novela" + suf(), "");
         if (s.isEmpty()) texto("Su novela comenzará cuando resuelva el primer nivel.");
         else {
-            for (String linea : s.split("\n")) if (!linea.isEmpty()) texto(linea);
-            texto("Deducciones fallidas: " + p.getInt("fallos", 0));
+            for (String x : s.split("\n")) if (!x.isEmpty()) texto(x);
+            texto("Deducciones fallidas: " + p.getInt("fallos" + suf(), 0) + ". Rango: " + rango());
             boton("Escuchar novela", () -> { callar(); for (String x : s.split("\n")) if (!x.isEmpty()) hablar("Narrador", x); });
             boton("Detener narración", this::callar);
             boton("Compartir novela", () -> startActivity(Intent.createChooser(
                 new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), "Compartir")));
         }
+        boton("Volver al caso", this::abrirCaso);
+    }
+
+    void companero() {
+        pantalla("Mi compañero de investigación");
+        texto("Ahora: " + etiqueta("Compañero") + ". La voz se cambia en Configurar voces.");
+        boton("Cambiar a hombre o mujer", () -> { p.edit().putBoolean("mujer", !mujer()).remove("compa").apply(); companero(); });
+        boton("Cambiar nombre", () -> {
+            EditText e = new EditText(this);
+            e.setHint("Nombre");
+            new AlertDialog.Builder(this).setTitle("Nombre").setView(e).setPositiveButton("Guardar", (d, w) -> {
+                String s = e.getText().toString().trim();
+                if (!s.isEmpty()) p.edit().putString("compa", s).apply();
+                companero();
+            }).show();
+        });
+        boton("Volver al menú", this::menu);
+    }
+
+    void opciones() {
+        pantalla("Sonidos, vibración y letra");
+        int v = p.getInt("sonido", 2);
+        boton("Efectos de ambiente: " + (v == 0 ? "apagados" : v == 1 ? "volumen bajo" : "volumen alto"), () -> {
+            p.edit().putInt("sonido", (v + 1) % 3).apply(); opciones(); sonido("reloj");
+        });
+        boton(p.getBoolean("vibra", true) ? "Vibración: activada" : "Vibración: desactivada", () -> {
+            p.edit().putBoolean("vibra", !p.getBoolean("vibra", true)).apply(); opciones(); vibrar(0, 100);
+        });
+        boton(conMusica ? "Música: activada" : "Música: desactivada", () -> {
+            conMusica = !conMusica;
+            p.edit().putBoolean("musica", conMusica).apply();
+            if (melodia != null) { if (conMusica) melodia.start(); else if (melodia.isPlaying()) melodia.pause(); }
+            opciones();
+        });
+        boton("Cambiar tamaño de letra", () -> {
+            int t = p.getInt("letra", 22) + 4;
+            p.edit().putInt("letra", t > 34 ? 18 : t).apply();
+            opciones();
+        });
         boton("Volver al menú", this::menu);
     }
 
     void voces() {
         pantalla("Configurar voces");
-        texto("Elija el motor y después personalice cada personaje.");
-        boton("Motor de texto a voz", () -> {
-            List<TextToSpeech.EngineInfo> m = tts.getEngines();
-            String[] nombres = new String[m.size()];
-            for (int i = 0; i < m.size(); i++) nombres[i] = m.get(i).label;
-            new AlertDialog.Builder(this).setTitle("Motor").setItems(nombres, (d, i) -> {
-                SharedPreferences.Editor e = p.edit().putString("motor", m.get(i).name);
-                for (String r : ROLES) e.remove("voz" + r);
-                e.apply();
-                iniciarVoz();
-                aviso("Motor cambiado");
-            }).show();
+        texto("Cada personaje puede tener su propio motor, voz, velocidad y tono.");
+        for (String r : ROLES) boton("Voz de " + etiqueta(r), () -> personaje(r));
+        boton("Abrir ajustes de voz del teléfono", () -> {
+            try { startActivity(new Intent("com.android.settings.TTS_SETTINGS")); }
+            catch (Exception e) { aviso("Abra los ajustes del teléfono y busque Texto a voz."); }
         });
-        for (String r : ROLES) boton("Voz de " + r, () -> personaje(r));
         boton("Volver al menú", this::menu);
     }
 
     void personaje(String r) {
-        pantalla("Voz de " + r);
-        texto("Velocidad: " + Math.round(p.getFloat("vel" + r, 1f) * 100) + " por ciento. Tono: "
-            + Math.round(p.getFloat("tono" + r, 1f) * 100) + " por ciento.");
+        pantalla("Voz de " + etiqueta(r));
+        TextToSpeech actual = motor(motorDe(r));
+        int i = Arrays.asList(ROLES).indexOf(r);
+        String nombreMotor = motorDe(r);
+        for (TextToSpeech.EngineInfo e : actual.getEngines()) if (e.name.equals(nombreMotor)) nombreMotor = e.label;
+        texto("Motor: " + (nombreMotor.isEmpty() ? "el del teléfono" : nombreMotor) + ". Velocidad: "
+            + Math.round(p.getFloat("vel" + r, 1f) * 100) + " por ciento. Tono: "
+            + Math.round(p.getFloat("tono" + r, TONOS[i]) * 100) + " por ciento.");
+        boton("Elegir motor", () -> {
+            List<TextToSpeech.EngineInfo> m = actual.getEngines();
+            String[] nombres = new String[m.size()];
+            for (int k = 0; k < m.size(); k++) nombres[k] = m.get(k).label;
+            new AlertDialog.Builder(this).setTitle("Motor").setItems(nombres, (d, k) -> {
+                p.edit().putString("motor" + r, m.get(k).name).remove("voz" + r).apply();
+                fallidos.remove(m.get(k).name);
+                motor(m.get(k).name);
+                personaje(r);
+            }).show();
+        });
         boton("Elegir voz en español", () -> {
-            List<String> v = new ArrayList<>();
-            if (listo && tts.getVoices() != null)
-                for (Voice x : tts.getVoices()) if (x.getLocale().getLanguage().startsWith("es")) v.add(x.getName());
-            if (v.isEmpty()) { aviso("Este motor no muestra voces en español."); return; }
-            Collections.sort(v);
-            String[] etiquetas = new String[v.size()];
-            for (int i = 0; i < v.size(); i++) etiquetas[i] = "Voz " + (i + 1) + ": " + v.get(i);
-            new AlertDialog.Builder(this).setTitle("Voces").setItems(etiquetas, (d, i) -> {
-                p.edit().putString("voz" + r, v.get(i)).apply();
-                callar();
-                hablar(r, "Hola, esta será mi voz.");
+            List<Voice> v = vocesEs(motor(motorDe(r)));
+            if (v.isEmpty()) { aviso("Este motor no muestra voces. Si acaba de elegirlo, intente otra vez; si no, cambie el tono o elija la voz en los ajustes del teléfono."); return; }
+            String[] e = new String[v.size()];
+            for (int k = 0; k < e.length; k++) e[k] = "Voz " + (k + 1) + ", " + v.get(k).getLocale().getDisplayCountry()
+                + (v.get(k).isNetworkConnectionRequired() ? ", con internet" : "");
+            new AlertDialog.Builder(this).setTitle("Voces").setItems(e, (d, k) -> {
+                p.edit().putString("voz" + r, v.get(k).getName()).apply();
+                callar(); hablar(r, "Hola, esta será mi voz.");
             }).show();
         });
         boton("Más rápido", () -> ajustar("vel", r, .1f));
@@ -265,14 +465,21 @@ public class MainActivity extends Activity {
         boton("Tono más agudo", () -> ajustar("tono", r, .1f));
         boton("Tono más grave", () -> ajustar("tono", r, -.1f));
         boton("Probar voz", () -> { callar(); hablar(r, "Investigador, tenemos un nuevo caso."); });
+        boton("Usar este motor para todos", () -> {
+            SharedPreferences.Editor e = p.edit().putString("motor", motorDe(r));
+            for (String x : ROLES) if (!x.equals(r)) e.remove("motor" + x).remove("voz" + x);
+            e.apply();
+            aviso("Motor aplicado a todos los personajes.");
+        });
         boton("Volver a las voces", this::voces);
     }
 
     void ajustar(String clave, String r, float paso) {
-        float v = Math.max(.5f, Math.min(2f, p.getFloat(clave + r, 1f) + paso));
+        float base = clave.equals("vel") ? 1f : TONOS[Arrays.asList(ROLES).indexOf(r)];
+        float v = Math.max(.5f, Math.min(2f, p.getFloat(clave + r, base) + paso));
         p.edit().putFloat(clave + r, v).apply();
         personaje(r);
-        aviso((clave.equals("vel") ? "Velocidad " : "Tono ") + Math.round(v * 100) + " por ciento");
+        callar(); hablar(r, "Así sueno ahora.");
     }
 
     void biblioteca() {
@@ -295,10 +502,11 @@ public class MainActivity extends Activity {
         if (melodia != null && melodia.isPlaying()) melodia.pause();
         super.onPause();
     }
-    @Override protected void onStop() { super.onStop(); callar(); }
+    @Override protected void onStop() { super.onStop(); callar(); sonidos.liberar(); }
     @Override protected void onDestroy() {
         if (melodia != null) melodia.release();
-        if (tts != null) tts.shutdown();
+        for (TextToSpeech t : motores.values()) t.shutdown();
+        sonidos.liberar();
         super.onDestroy();
     }
 

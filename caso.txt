@@ -1,4 +1,8 @@
+%La última página
 #Nivel 1. La escena del crimen
+@lluvia
+!Paraguas gris húmedo en la escena; libro antiguo sobre el escritorio.
+=Piense en lo que puede perderse si no se protege.
 Narrador|Es una noche de lluvia. A las nueve comenzó el aguacero. A la mañana siguiente, don Aurelio Vega, coleccionista de libros, aparece sin vida en su biblioteca.
 Compañero|Jefe, soy Mateo Ríos, su compañero. La puerta no fue forzada. Don Aurelio conocía a su visitante.
 Detective|Observemos todo antes de tocar nada.
@@ -8,6 +12,9 @@ Narrador|En el paragüero hay un paraguas gris, todavía húmedo. Sobre el escri
 -Secar el paraguas para revisarlo mejor|Secarlo destruiría información importante.
 -Llevarse el libro a casa para leerlo|Se rompería la cadena de custodia.
 #Nivel 2. La médico forense
+@reloj
+!Muerte entre las nueve y las diez de la noche.
+=La hora permite revisar coartadas.
 Forense|Soy la doctora Elena Cruz. Don Aurelio murió por un golpe en la cabeza, entre las nueve y las diez de la noche.
 Compañero|Tenemos tres personas cercanas: Raúl, el sobrino heredero. Clara, la asistente. Y Octavio Luna, vendedor de libros.
 ?¿Qué debemos averiguar ahora?
@@ -15,6 +22,9 @@ Compañero|Tenemos tres personas cercanas: Raúl, el sobrino heredero. Clara, la
 -Quién heredará, y arrestarlo enseguida|Un motivo no es una prueba.
 -Qué libro prefería cada sospechoso|Eso no nos dice dónde estaban.
 #Nivel 3. Los testigos
+@puerta
+!Doña Lupita vio entrar un paraguas gris a las nueve y cuarto.
+=Los expertos pueden analizar objetos.
 Testigo|Soy doña Lupita, la vecina. A las nueve y cuarto, ya lloviendo, vi entrar a un hombre con un paraguas gris. Salió corriendo sin él.
 Testigo|Soy Clara. Ayer don Aurelio dijo que alguien lo había engañado y que esa noche le reclamaría.
 Detective|El visitante olvidó algo al huir.
@@ -23,6 +33,9 @@ Detective|El visitante olvidó algo al huir.
 -Que doña Lupita adivine el nombre del hombre|Un testigo debe contar lo que percibió, no adivinar.
 -Cerrar el caso con lo que tenemos|Aún falta identificar al visitante.
 #Nivel 4. Los peritos
+@reloj
+!Libro falso; paraguas con las letras O. L.; recibo de Octavio Luna.
+=Una mentira descubierta puede ser un móvil.
 Perito|Soy el perito Julián Mora. El libro es una falsificación: la tinta es moderna. El paraguas tiene grabadas las letras O. L.
 Compañero|Y en el escritorio había un recibo: Octavio Luna le vendió ese libro por una fortuna.
 ?¿Cuál es el posible móvil?
@@ -30,13 +43,21 @@ Compañero|Y en el escritorio había un recibo: Octavio Luna le vendió ese libr
 -Cobrar la herencia de don Aurelio|Octavio no es heredero.
 -Quedarse con el puesto de Clara|Nada apunta a eso.
 #Nivel 5. El sospechoso
+@puerta
+!Octavio afirma que no salió, pero las pruebas lo contradicen.
+=¿De quién son las iniciales del paraguas?
 Sospechoso|Soy Octavio Luna. Yo no salí de mi casa anoche. Ese paraguas lo olvidé allí hace una semana.
 Detective|Curiosa memoria, señor Luna.
-?¿Qué contradice su versión?
-+El paraguas seguía húmedo y la vecina lo vio entrar con él|Octavio palidece y pide un abogado.
--Que vende libros antiguos|Su oficio no demuestra dónde estuvo.
--Que está nervioso|Los nervios no son una prueba.
+Sospechoso|Soy Raúl. Estuve en el concierto hasta las once; mis boletos y amigos lo confirman.
+Sospechoso|Soy Clara. Salí a las siete y cené con mi familia.
+?¿A quién acusa?
++A Octavio Luna|El paraguas húmedo, sus iniciales y la vecina lo señalan. Octavio pide un abogado.
+~A Raúl, el sobrino|Usted acusa a Raúl. Los testigos del concierto lo defienden y la prensa duda de usted. Debe revisar el caso.
+~A Clara, la asistente|Usted acusa a Clara. Su familia confirma la cena y el culpable gana tiempo. Debe revisar el caso.
 #Nivel 6. El juicio
+@mazo
+!El tribunal pidió la cadena completa de pruebas.
+=Una prueba sola es débil; muchas juntas, no.
 AbogadoDefensa|Licenciado Ramiro Ríos, por la defensa. Hay muchos paraguas grises. Mi cliente es inocente.
 AbogadaVíctima|Licenciada Inés Salas, por la familia de la víctima. Investigador, presente la cadena de pruebas.
 ?¿Cómo responde usted?
@@ -46,3 +67,48 @@ AbogadaVíctima|Licenciada Inés Salas, por la familia de la víctima. Investiga
 #Epílogo. La última página
 Narrador|La biblioteca de don Aurelio se abre al público. En la primera estantería, Clara coloca una tarjeta: los libros guardan historias, y también verdades.
 Compañero|Caso cerrado, jefe. Su novela está completa.
+%El collar desaparecido
+#Nivel 1. El museo
+@puerta
+!La vitrina se abrió sin romperse; hay polvo blanco en el piso.
+=Lo que no está roto también dice algo.
+Narrador|A las ocho de la noche hubo un apagón en el museo. Al volver la luz, el collar de perlas había desaparecido.
+Compañero|La vitrina está intacta, jefe. Veo un polvo blanco en el piso.
+?¿Qué hacemos?
++Recoger muestras del polvo y preguntar quién tiene llave|Las muestras quedan selladas. Tres personas tenían acceso.
+-Barrer para buscar el collar|Se perdería un indicio.
+#Nivel 2. Los tres sospechosos
+@reloj
+!Tienen llave el guardia Pedro, la restauradora Julia y el donante Héctor.
+=Conviene saber dónde estaba cada uno.
+Sospechoso|Soy Pedro, el guardia. Durante el apagón fui al sótano a revisar la luz.
+Sospechoso|Soy Julia, la restauradora. Me fui a las siete y no regresé.
+Sospechoso|Soy Héctor, el donante. Estuve cenando en la cafetería de enfrente.
+?¿Qué comprobamos?
++Las coartadas con registros y testigos|Pedimos el registro de puertas y hablamos con la cafetería.
+-Quién parece más nervioso|Los nervios no prueban nada.
+#Nivel 3. Testigos y peritos
+@puerta
+!El mesero confirma a Héctor; la puerta lateral se abrió con la tarjeta de Julia; el polvo es yeso de restauración.
+=Compare la tarjeta y el polvo con lo que dijo cada uno.
+Testigo|Soy el mesero. Don Héctor no se levantó de su mesa hasta las nueve.
+Perito|El polvo es yeso de restauración. El sensor del sótano confirma que Pedro estuvo allí.
+Perito|La puerta lateral se abrió a las ocho con la tarjeta de Julia.
+?¿A quién acusa?
++A Julia, la restauradora|Su tarjeta y el yeso contradicen que no regresó.
+~A Pedro, el guardia|Acusa a Pedro. El sensor demuestra que estaba en el sótano. La verdadera responsable intenta huir. Revise el caso.
+~A Héctor, el donante|Acusa a Héctor. El mesero lo desmiente y el museo pierde un donante. Revise el caso.
+#Nivel 4. El juicio
+@mazo
+!La defensa dice que alguien pudo usar la tarjeta de Julia.
+=Busque algo que una a Julia con el lugar además de la tarjeta.
+AbogadoDefensa|Una tarjeta se puede prestar. ¿Dónde está el collar?
+AbogadaVíctima|Investigador, responda al tribunal.
+Perito|Hallamos el collar en la caja de herramientas de Julia, que solo ella puede abrir.
+?¿Qué presenta?
++Tarjeta, yeso y el collar en su caja cerrada|El tribunal declara responsable a Julia y el collar vuelve al museo.
+-La opinión del guardia|Una opinión no basta.
+#Epílogo. Las perlas regresan
+@lluvia
+Narrador|El collar brilla otra vez en su vitrina y el museo abre sus puertas.
+Compañero|Otro caso cerrado, jefe.
