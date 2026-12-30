@@ -1,0 +1,41 @@
+name: Compilar APK y publicar en Releases
+on:
+  push:
+    branches: [main]
+    paths: ['*.java', 'caso.txt', 'AndroidManifest.xml', 'build.gradle', 'settings.gradle', 'estudio.keystore.b64']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.14.3'
+      - name: Ordenar archivos
+        run: |
+          mkdir -p src/main/java/com/karime/archivocriminal
+          cp *.java src/main/java/com/karime/archivocriminal/
+      - name: Compilar versión firmada
+        run: gradle assembleRelease
+      - name: Publicar el APK en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -oP "versionName '\K[^']+" build.gradle)
+          cp build/outputs/apk/release/*.apk Archivo-Criminal.apk
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            gh release upload "v$VERSION" Archivo-Criminal.apk --clobber
+          else
+            gh release create "v$VERSION" Archivo-Criminal.apk \
+              --title "Archivo Criminal $VERSION" \
+              --notes "Archivo Criminal, aplicación de Karime, a quien damos todo el crédito. Versión $VERSION. Compilación y publicación de Café Tecnológico."
+          fi
