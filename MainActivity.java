@@ -2,6 +2,7 @@ package com.karime.archivocriminal;
 
 import android.app.*;
 import android.content.*;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.*;
 import android.speech.tts.*;
@@ -24,7 +25,8 @@ public class MainActivity extends Activity {
     static final String[] ROLES = {"Narrador","Detective","Compañero","Forense","Testigo","Perito","Sospechoso","AbogadoDefensa","AbogadaVíctima"};
     SharedPreferences p;
     TextToSpeech tts;
-    boolean listo, enMenu;
+    boolean listo, enMenu, conMusica = true;
+    MediaPlayer melodia;
     LinearLayout caja;
     final List<List<String>> niveles = new ArrayList<>();
 
@@ -33,6 +35,9 @@ public class MainActivity extends Activity {
         p = getSharedPreferences("juego", 0);
         cargar();
         iniciarVoz();
+        conMusica = p.getBoolean("musica", true);
+        melodia = prepararMusica();
+        if (conMusica && melodia != null) melodia.start();
         menu();
     }
 
@@ -121,6 +126,15 @@ public class MainActivity extends Activity {
             menu();
         });
         boton("Biblioteca de dominio público", this::biblioteca);
+        boton(conMusica ? "Música: activada" : "Música: desactivada", () -> {
+            conMusica = !conMusica;
+            p.edit().putBoolean("musica", conMusica).apply();
+            if (melodia != null) {
+                if (conMusica) melodia.start();
+                else if (melodia.isPlaying()) melodia.pause();
+            }
+            menu();
+        });
         boton("Buscar actualizaciones", this::buscarActualizacion);
         boton("Salir del juego", this::finish);
     }
@@ -273,8 +287,47 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() { if (enMenu) super.onBackPressed(); else menu(); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (conMusica && melodia != null && !melodia.isPlaying()) melodia.start();
+    }
+    @Override protected void onPause() {
+        if (melodia != null && melodia.isPlaying()) melodia.pause();
+        super.onPause();
+    }
     @Override protected void onStop() { super.onStop(); callar(); }
-    @Override protected void onDestroy() { if (tts != null) tts.shutdown(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        if (melodia != null) melodia.release();
+        if (tts != null) tts.shutdown();
+        super.onDestroy();
+    }
+
+    // Música de fondo en loop, bajita bajo la voz del lector y la
+    // narración, igual que en Voces Famosas. La pista va en los
+    // recursos de la app y se copia a la memoria temporal para sonar.
+    MediaPlayer prepararMusica() {
+        try {
+            File archivo = new File(getCacheDir(), "musica.m4a");
+            if (!archivo.exists() || archivo.length() == 0) {
+                try (InputStream entrada = getAssets().open("musica.m4a");
+                     FileOutputStream salida = new FileOutputStream(archivo)) {
+                    byte[] bufer = new byte[8192];
+                    int leidos;
+                    while ((leidos = entrada.read(bufer)) != -1) {
+                        salida.write(bufer, 0, leidos);
+                    }
+                }
+            }
+            MediaPlayer reproductor = new MediaPlayer();
+            reproductor.setDataSource(archivo.getAbsolutePath());
+            reproductor.setLooping(true);
+            reproductor.setVolume(0.18f, 0.18f);
+            reproductor.prepare();
+            return reproductor;
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     // Consulta la última versión publicada en Releases y, si es más nueva
     // que la instalada, ofrece descargarla. Sin internet avisa y regresa.
