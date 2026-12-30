@@ -27,16 +27,18 @@ public class MainActivity extends Activity {
     // Repositorio donde se publican las versiones en Releases.
     // Dionisio debe crear el repositorio con este nombre exacto: archivo-criminal
     private static final String REPO = "dioniciotrinidad93-cell/archivo-criminal";
-    static final String[] ROLES = {"Narrador","Detective","Compañero","Forense","Testigo","Perito","Sospechoso","AbogadoDefensa","AbogadaVíctima"};
+    static final String[] ROLES = {"Narrador","Detective","Compañero","Forense","Testigo","Perito","Sospechoso","AbogadoDefensa","AbogadaVíctima","Juez"};
     SharedPreferences p;
-    static final float[] TONOS = {1f, .9f, 1.1f, 1.2f, 1.3f, .8f, .65f, .75f, 1.4f};
-    static final int[] COLORES = {0xFFFFD54F, 0xFF4FC3F7, 0xFF81C784, 0xFFCE93D8, 0xFFFFAB91, 0xFF80CBC4, 0xFFEF9A9A, 0xFFB0BEC5, 0xFFF48FB1};
+    static final float[] TONOS = {1f, .9f, 1.1f, 1.2f, 1.3f, .8f, .65f, .75f, 1.4f, .7f};
+    static final int[] COLORES = {0xFFFFD54F, 0xFF4FC3F7, 0xFF81C784, 0xFFCE93D8, 0xFFFFAB91, 0xFF80CBC4, 0xFFEF9A9A, 0xFFB0BEC5, 0xFFF48FB1, 0xFFFFE082};
+    
     boolean enMenu, ocupado, conMusica = true;
     MediaPlayer melodia;
     LinearLayout caja;
     int caso, turno;
     final List<List<List<String>>> casos = new ArrayList<>();
     final List<String> titulos = new ArrayList<>();
+    final List<List<String[]>> lugares = new ArrayList<>();
     final Map<String, TextToSpeech> motores = new HashMap<>();
     final Set<String> listos = new HashSet<>(), fallidos = new HashSet<>();
     final ArrayDeque<String[]> cola = new ArrayDeque<>();
@@ -58,7 +60,8 @@ public class MainActivity extends Activity {
         try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("caso.txt"), "UTF-8"))) {
             String s;
             while ((s = r.readLine()) != null) {
-                if (s.startsWith("%")) { casos.add(new ArrayList<List<String>>()); titulos.add(s.substring(1)); }
+                if (s.startsWith("%")) { casos.add(new ArrayList<List<String>>()); titulos.add(s.substring(1)); lugares.add(new ArrayList<String[]>()); }
+            else if (s.startsWith("&")) lugares.get(casos.size() - 1).add(s.substring(1).split("\\|"));
                 else if (s.startsWith("#")) casos.get(casos.size() - 1).add(new ArrayList<String>(Collections.singletonList(s)));
                 else if (!s.isEmpty()) { List<List<String>> c = casos.get(casos.size() - 1); c.get(c.size() - 1).add(s); }
             }
@@ -210,12 +213,14 @@ public class MainActivity extends Activity {
     }
 
     // ---------- Juego ----------
-    String suf() { return caso == 0 ? "" : "2"; }
+    String suf() { return sufijo(caso); }
+    String sufijo(int c) { return c == 0 ? "" : String.valueOf(c + 1); }
     boolean mujer() { return p.getBoolean("mujer", false); }
     String compa() { return p.getString("compa", mujer() ? "Marina" : "Mateo"); }
     String etiqueta(String r) {
         if (r.equals("Compañero")) return compa() + (mujer() ? ", compañera" : ", compañero");
         if (r.equals("AbogadoDefensa")) return "Abogado de la defensa";
+        if (r.equals("Juez")) return "Juez";
         if (r.equals("AbogadaVíctima")) return "Abogada de la víctima";
         return r;
     }
@@ -235,9 +240,67 @@ public class MainActivity extends Activity {
     }
 
     String rango() {
-        int resueltos = p.getInt("nivel", 0) + p.getInt("nivel2", 0);
-        int puntos = resueltos * 2 - p.getInt("fallos", 0) - p.getInt("fallos2", 0);
-        return puntos >= 18 ? "Detective maestro" : puntos >= 12 ? "Inspector" : puntos >= 6 ? "Investigador" : "Novato";
+        int puntos = 0;
+        for (int c = 0; c < casos.size(); c++) puntos += p.getInt("nivel" + sufijo(c), 0) * 2 - p.getInt("fallos" + sufijo(c), 0);
+        puntos += p.getStringSet("entrevistas", new HashSet<String>()).size();
+        return puntos >= 60 ? "Detective maestro" : puntos >= 35 ? "Inspector" : puntos >= 12 ? "Investigador" : "Novato";
+    }
+
+    // ---------- Escenas: el detective y su compañero entrevistan ----------
+    void escenas() {
+        pantalla("¿A dónde vamos?");
+        Set<String> nombres = new LinkedHashSet<>();
+        for (String[] x : lugares.get(caso)) nombres.add(x[0]);
+        for (String n : nombres) boton(n, () -> lugar(n));
+        boton("Evento sorpresa en el camino", this::evento);
+        boton("Volver al caso", this::abrirCaso);
+    }
+
+    void lugar(String nombre) {
+        pantalla(nombre);
+        sonido("puerta");
+        for (String[] x : lugares.get(caso)) if (x[0].equals(nombre)) boton("Hablar con " + x[1], () -> persona(x));
+        boton("Ir a otro lugar", this::escenas);
+    }
+
+    void persona(String[] x) {
+        pantalla(x[1] + ", en " + x[0]);
+        boton("Pregunta usted: " + x[2], () -> entrevista(x, "Detective", x[2], x[3]));
+        boton("Pregunta " + compa() + ": " + x[4], () -> entrevista(x, "Compañero", x[4], x[5]));
+        boton("Volver al lugar", () -> lugar(x[0]));
+    }
+
+    void entrevista(String[] x, String quien, String pregunta, String respuesta) {
+        persona(x);
+        tarjeta(quien, pregunta);
+        TextView t = texto(x[1] + " responde: " + respuesta);
+        Set<String> hechas = new HashSet<>(p.getStringSet("entrevistas", new HashSet<String>()));
+        hechas.add(caso + ": " + x[1] + ", " + quien);
+        p.edit().putStringSet("entrevistas", hechas).apply();
+        hablar(quien, pregunta);
+        hablar("Testigo", respuesta);
+        t.postDelayed(() -> t.performAccessibilityAction(64, null), 300);
+    }
+
+    void evento() {
+        String[] e = {"Un voceador grita las noticias: el caso ya está en primera plana.",
+            "Un perro callejero los sigue y olfatea la libreta. Parece querer ser el tercer detective.",
+            "Empieza a llover. Comparten un paraguas y repasan las pistas.",
+            "Una llamada anónima dice: revisen las horas. Luego cuelga.",
+            "El carrito de tamales está abierto. Se piensa mejor con el estómago contento.",
+            "Se va la luz en toda la calle. Alguien corre entre las sombras... era solo el cartero."};
+        String d = e[new Random().nextInt(e.length)];
+        aviso(d); callar(); hablar("Narrador", d);
+    }
+
+    void medallas() {
+        pantalla("Mis medallas. Rango: " + rango());
+        int n = p.getStringSet("entrevistas", new HashSet<String>()).size();
+        texto("Entrevistas realizadas: " + n + (n >= 30 ? ". Medalla de oro." : n >= 15 ? ". Medalla de plata." : n >= 5 ? ". Medalla de bronce." : "."));
+        for (int c = 0; c < casos.size(); c++)
+            if (p.getInt("nivel" + sufijo(c), 0) >= casos.get(c).size())
+                texto("Caso resuelto: " + titulos.get(c) + (p.getInt("fallos" + sufijo(c), 0) == 0 ? ". Medalla de deducción perfecta." : "."));
+        boton("Volver al menú", this::menu);
     }
 
     void menu() {
@@ -250,11 +313,12 @@ public class MainActivity extends Activity {
         texto("Su rango: " + rango());
         for (int i = 0; i < casos.size(); i++) {
             final int c = i;
-            int n = p.getInt(i == 0 ? "nivel" : "nivel2", 0);
+            int n = p.getInt("nivel" + sufijo(i), 0);
             boton("Caso " + (i + 1) + ": " + titulos.get(i) + (n >= casos.get(i).size() ? " (resuelto)" : ""), () -> { caso = c; abrirCaso(); });
         }
         boton("Mi compañero de investigación", this::companero);
         boton("Configurar voces", this::voces);
+        boton("Mis medallas", this::medallas);
         boton("Sonidos, vibración y letra", this::opciones);
         boton("Biblioteca de dominio público", this::biblioteca);
         boton("Buscar actualizaciones", this::buscarActualizacion);
@@ -264,6 +328,7 @@ public class MainActivity extends Activity {
     void abrirCaso() {
         pantalla(titulos.get(caso));
         if (p.getInt("nivel" + suf(), 0) < casos.get(caso).size()) boton("Jugar", this::nivel);
+        boton("Investigar escenas", this::escenas);
         boton("Libreta de pistas", this::libreta);
         boton("Mi novela criminal", this::novela);
         boton("Empezar este caso de nuevo", () -> new AlertDialog.Builder(this).setMessage("¿Borrar el avance de este caso?")
@@ -431,45 +496,28 @@ public class MainActivity extends Activity {
     void personaje(String r) {
         pantalla("Voz de " + etiqueta(r));
         TextToSpeech actual = motor(motorDe(r));
-        int i = Arrays.asList(ROLES).indexOf(r);
-        String nombreMotor = motorDe(r);
-        for (TextToSpeech.EngineInfo e : actual.getEngines()) if (e.name.equals(nombreMotor)) nombreMotor = e.label;
-        texto("Motor: " + (nombreMotor.isEmpty() ? "el del teléfono" : nombreMotor) + ". Velocidad: "
-            + Math.round(p.getFloat("vel" + r, 1f) * 100) + " por ciento. Tono: "
-            + Math.round(p.getFloat("tono" + r, TONOS[i]) * 100) + " por ciento.");
-        boton("Elegir motor", () -> {
-            List<TextToSpeech.EngineInfo> m = actual.getEngines();
-            String[] nombres = new String[m.size()];
-            for (int k = 0; k < m.size(); k++) nombres[k] = m.get(k).label;
-            new AlertDialog.Builder(this).setTitle("Motor").setItems(nombres, (d, k) -> {
-                p.edit().putString("motor" + r, m.get(k).name).remove("voz" + r).apply();
-                fallidos.remove(m.get(k).name);
-                motor(m.get(k).name);
+        texto("Toque un motor y escuchará la prueba.");
+        for (TextToSpeech.EngineInfo m : actual.getEngines())
+            boton((m.name.equals(motorDe(r)) ? "Elegido: " : "Usar ") + m.label, () -> {
+                p.edit().putString("motor" + r, m.name).remove("voz" + r).apply();
+                fallidos.remove(m.name);
                 personaje(r);
-            }).show();
-        });
-        boton("Elegir voz en español", () -> {
+                hablar(r, "Hola, esta será mi voz.");
+            });
+        boton("Cambiar a la siguiente voz", () -> {
             List<Voice> v = vocesEs(motor(motorDe(r)));
-            if (v.isEmpty()) { aviso("Este motor no muestra voces. Si acaba de elegirlo, intente otra vez; si no, cambie el tono o elija la voz en los ajustes del teléfono."); return; }
-            String[] e = new String[v.size()];
-            for (int k = 0; k < e.length; k++) e[k] = "Voz " + (k + 1) + ", " + v.get(k).getLocale().getDisplayCountry()
-                + (v.get(k).isNetworkConnectionRequired() ? ", con internet" : "");
-            new AlertDialog.Builder(this).setTitle("Voces").setItems(e, (d, k) -> {
-                p.edit().putString("voz" + r, v.get(k).getName()).apply();
-                callar(); hablar(r, "Hola, esta será mi voz.");
-            }).show();
+            if (v.isEmpty()) { aviso("Este motor todavía no muestra voces en español. Intente otra vez."); return; }
+            int k = -1;
+            for (int j = 0; j < v.size(); j++) if (v.get(j).getName().equals(p.getString("voz" + r, ""))) k = j;
+            k = (k + 1) % v.size();
+            p.edit().putString("voz" + r, v.get(k).getName()).apply();
+            aviso("Voz " + (k + 1) + " de " + v.size());
+            callar(); hablar(r, "Esta es la voz número " + (k + 1));
         });
         boton("Más rápido", () -> ajustar("vel", r, .1f));
         boton("Más lento", () -> ajustar("vel", r, -.1f));
         boton("Tono más agudo", () -> ajustar("tono", r, .1f));
         boton("Tono más grave", () -> ajustar("tono", r, -.1f));
-        boton("Probar voz", () -> { callar(); hablar(r, "Investigador, tenemos un nuevo caso."); });
-        boton("Usar este motor para todos", () -> {
-            SharedPreferences.Editor e = p.edit().putString("motor", motorDe(r));
-            for (String x : ROLES) if (!x.equals(r)) e.remove("motor" + x).remove("voz" + x);
-            e.apply();
-            aviso("Motor aplicado a todos los personajes.");
-        });
         boton("Volver a las voces", this::voces);
     }
 

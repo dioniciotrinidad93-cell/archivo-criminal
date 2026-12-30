@@ -55,6 +55,7 @@ Sospechoso|Soy Clara. Salí a las siete y cené con mi familia.
 ~A Raúl, el sobrino|Usted acusa a Raúl. Los testigos del concierto lo defienden y la prensa duda de usted. Debe revisar el caso.
 ~A Clara, la asistente|Usted acusa a Clara. Su familia confirma la cena y el culpable gana tiempo. Debe revisar el caso.
 #Nivel 6. El juicio
+Juez|Se abre la sesión. Silencio en la sala. Decidiré solo con las pruebas.
 @mazo
 !El tribunal pidió la cadena completa de pruebas.
 =Una prueba sola es débil; muchas juntas, no.
@@ -64,6 +65,9 @@ AbogadaVíctima|Licenciada Inés Salas, por la familia de la víctima. Investiga
 +Iniciales, humedad, testigo, recibo y libro falso coinciden|El tribunal escucha cada indicio, unido en orden, y declara culpable a Octavio Luna.
 -Confíe en mí, sé que fue él|El tribunal exige pruebas.
 -El sobrino dice que Octavio le cae mal|Una opinión no prueba nada.
+&Restaurante|el cajero Memo|¿Vio a don Aurelio esta semana?|Sí, discutía por un libro.|¿Con quién discutía?|Con un vendedor de libros.
+&Hospital|la doctora Cruz|¿Hubo forcejeo?|No hay señales claras.|¿Fue un solo golpe?|Sí, uno solo.
+&Calle|el velador Pancho|¿Qué vio esa noche?|Llovía y alguien corría.|¿Llevaba paraguas?|No, iba empapado.
 #Epílogo. La última página
 Narrador|La biblioteca de don Aurelio se abre al público. En la primera estantería, Clara coloca una tarjeta: los libros guardan historias, y también verdades.
 Compañero|Caso cerrado, jefe. Su novela está completa.
@@ -99,6 +103,7 @@ Perito|La puerta lateral se abrió a las ocho con la tarjeta de Julia.
 ~A Pedro, el guardia|Acusa a Pedro. El sensor demuestra que estaba en el sótano. La verdadera responsable intenta huir. Revise el caso.
 ~A Héctor, el donante|Acusa a Héctor. El mesero lo desmiente y el museo pierde un donante. Revise el caso.
 #Nivel 4. El juicio
+Juez|Se abre la sesión. Silencio en la sala. Decidiré solo con las pruebas.
 @mazo
 !La defensa dice que alguien pudo usar la tarjeta de Julia.
 =Busque algo que una a Julia con el lugar además de la tarjeta.
@@ -108,7 +113,66 @@ Perito|Hallamos el collar en la caja de herramientas de Julia, que solo ella pue
 ?¿Qué presenta?
 +Tarjeta, yeso y el collar en su caja cerrada|El tribunal declara responsable a Julia y el collar vuelve al museo.
 -La opinión del guardia|Una opinión no basta.
+&Calle|Rosa, la vendedora|¿Vio a alguien salir del museo?|Vi gente, pero estaba oscuro.|¿A qué hora cerró su puesto?|A las ocho.
+&Restaurante|Beto, el taquero|¿Oyó hablar del collar?|Todo el barrio habla de él.|¿Alguien gastó mucho dinero?|No me fijé.
+&Hospital|el guardia herido|¿Recuerda algo?|Oí un ruido de llaves.|¿Vio un rostro?|No, se apagó la luz.
 #Epílogo. Las perlas regresan
 @lluvia
 Narrador|El collar brilla otra vez en su vitrina y el museo abre sus puertas.
 Compañero|Otro caso cerrado, jefe.
+%La cena envenenada
+#Nivel 1. El restaurante
+@reloj
+!El chef Bruno enfermó al probar su propia salsa.
+Narrador|En plena cena de gala, el chef Bruno cae enfermo. Sobrevive, pero alguien alteró su salsa.
+Compañero|Jefe, solo tres personas entraron a la cocina.
+?¿Qué aseguramos primero?
++La olla de la salsa|El perito la analizará.
+-Los manteles|No tocaron la comida.
+#Nivel 2. El laboratorio
+@puerta
+!En la salsa había somnífero; el frasco es de Nora, la segunda chef.
+Perito|La salsa tenía somnífero. El frasco encontrado lleva la huella de Nora.
+Testigo|Vi a Nora junto a la olla a las ocho.
+?¿Quién es la principal sospechosa?
++Nora, por la huella y el testigo|Las pruebas coinciden.
+-El mesero, porque sirvió la cena|Él no entró a la cocina.
+#Nivel 3. El juicio
+Juez|Se abre la sesión. Escucharé las pruebas antes de decidir.
+AbogadoDefensa|Mi clienta toma ese somnífero con receta.
+AbogadaVíctima|La receta no explica por qué estaba en la salsa.
+?¿Qué presentamos?
++La huella, el testigo y el análisis|El juez declara culpable a Nora.
+-Un rumor de que envidiaba al chef|Un rumor no es prueba.
+&Restaurante|Toño, el mesero|¿Quién entró a la cocina?|El chef, Nora y el ayudante.|¿Notó algo raro?|Nora estaba muy nerviosa.
+&Hospital|la doctora Ruiz|¿Cómo está el chef?|Fuera de peligro.|¿Qué lo enfermó?|Una dosis alta de somnífero.
+&Calle|doña Meche, la florista|¿Vio salir a alguien?|A Nora, con prisa.|¿Llevaba algo?|Un bolso que abrazaba fuerte.
+#Epílogo. El chef regresa
+Narrador|El chef Bruno vuelve a su cocina. Caso cerrado.
+%El paciente sin nombre
+#Nivel 1. El hospital
+@puerta
+!Desapareció la pulsera de identificación de un paciente.
+Narrador|Un hombre sin memoria llega al hospital. Alguien le quitó su pulsera y su cartera.
+Compañero|Trae un boleto de autobús en el zapato.
+?¿Qué seguimos?
++El boleto de autobús|Indica de dónde venía.
+-El color de su camisa|No basta para identificarlo.
+#Nivel 2. La terminal
+@lluvia
+!Las cámaras muestran a su socio, Darío, tomando la cartera.
+Testigo|Un hombre llamado Darío le quitó la cartera después de la caída.
+?¿Qué pedimos?
++El video de las cámaras|El video confirma el relato.
+-Arrestar a cualquiera que se llame Darío|Primero hay que identificarlo bien.
+#Nivel 3. La audiencia
+Juez|Que hablen las pruebas.
+AbogadoDefensa|Mi cliente solo quería cuidar la cartera.
+?¿Qué responde la investigación?
++La usó para sacar dinero, según el banco|El juez ordena devolver todo y procesa a Darío.
+-Que Darío tiene mala cara|La apariencia no prueba nada.
+&Hospital|la enfermera Paty|¿Cómo llegó el paciente?|Solo y confundido.|¿Quién preguntó por él?|Un hombre que no dejó su nombre.
+&Calle|Chucho, el bolero|¿Vio la caída?|Sí, frente a la terminal.|¿Alguien lo ayudó?|Un señor que se llevó la cartera.
+&Restaurante|Lola, la cocinera|¿Conoce al hombre?|Es don Julián, pide café diario.|¿Venía solo?|Con su socio Darío.
+#Epílogo. Un nombre recuperado
+Narrador|Don Julián recuerda su nombre y abraza a su familia.

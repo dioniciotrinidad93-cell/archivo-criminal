@@ -57,7 +57,7 @@ android {
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
         // Al publicar una versión nueva de Karime, subir este número:
         // la etiqueta de Releases y el botón de actualizaciones lo usan.
-        versionName '2.0'
+        versionName '3.0'
     }
 
     sourceSets {
