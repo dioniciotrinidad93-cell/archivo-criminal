@@ -1,0 +1,48 @@
+#Nivel 1. La escena del crimen
+Narrador|Es una noche de lluvia. A las nueve comenzó el aguacero. A la mañana siguiente, don Aurelio Vega, coleccionista de libros, aparece sin vida en su biblioteca.
+Compañero|Jefe, soy Mateo Ríos, su compañero. La puerta no fue forzada. Don Aurelio conocía a su visitante.
+Detective|Observemos todo antes de tocar nada.
+Narrador|En el paragüero hay un paraguas gris, todavía húmedo. Sobre el escritorio descansa un libro antiguo abierto.
+?¿Qué hacemos primero?
++Asegurar el paraguas y el libro como indicios|Mateo embala el paraguas y el libro. Ambos quedan bajo custodia.
+-Secar el paraguas para revisarlo mejor|Secarlo destruiría información importante.
+-Llevarse el libro a casa para leerlo|Se rompería la cadena de custodia.
+#Nivel 2. La médico forense
+Forense|Soy la doctora Elena Cruz. Don Aurelio murió por un golpe en la cabeza, entre las nueve y las diez de la noche.
+Compañero|Tenemos tres personas cercanas: Raúl, el sobrino heredero. Clara, la asistente. Y Octavio Luna, vendedor de libros.
+?¿Qué debemos averiguar ahora?
++Dónde estaba cada uno entre las nueve y las diez|Pedimos las coartadas. Raúl estaba en un concierto, con boletos y testigos. Clara salió a las siete.
+-Quién heredará, y arrestarlo enseguida|Un motivo no es una prueba.
+-Qué libro prefería cada sospechoso|Eso no nos dice dónde estaban.
+#Nivel 3. Los testigos
+Testigo|Soy doña Lupita, la vecina. A las nueve y cuarto, ya lloviendo, vi entrar a un hombre con un paraguas gris. Salió corriendo sin él.
+Testigo|Soy Clara. Ayer don Aurelio dijo que alguien lo había engañado y que esa noche le reclamaría.
+Detective|El visitante olvidó algo al huir.
+?¿Qué pedimos a los peritos?
++Analizar el paraguas y la autenticidad del libro|Las pruebas salen hacia el laboratorio.
+-Que doña Lupita adivine el nombre del hombre|Un testigo debe contar lo que percibió, no adivinar.
+-Cerrar el caso con lo que tenemos|Aún falta identificar al visitante.
+#Nivel 4. Los peritos
+Perito|Soy el perito Julián Mora. El libro es una falsificación: la tinta es moderna. El paraguas tiene grabadas las letras O. L.
+Compañero|Y en el escritorio había un recibo: Octavio Luna le vendió ese libro por una fortuna.
+?¿Cuál es el posible móvil?
++Ocultar que vendió un libro falso|Don Aurelio descubrió el fraude e iba a denunciarlo.
+-Cobrar la herencia de don Aurelio|Octavio no es heredero.
+-Quedarse con el puesto de Clara|Nada apunta a eso.
+#Nivel 5. El sospechoso
+Sospechoso|Soy Octavio Luna. Yo no salí de mi casa anoche. Ese paraguas lo olvidé allí hace una semana.
+Detective|Curiosa memoria, señor Luna.
+?¿Qué contradice su versión?
++El paraguas seguía húmedo y la vecina lo vio entrar con él|Octavio palidece y pide un abogado.
+-Que vende libros antiguos|Su oficio no demuestra dónde estuvo.
+-Que está nervioso|Los nervios no son una prueba.
+#Nivel 6. El juicio
+AbogadoDefensa|Licenciado Ramiro Ríos, por la defensa. Hay muchos paraguas grises. Mi cliente es inocente.
+AbogadaVíctima|Licenciada Inés Salas, por la familia de la víctima. Investigador, presente la cadena de pruebas.
+?¿Cómo responde usted?
++Iniciales, humedad, testigo, recibo y libro falso coinciden|El tribunal escucha cada indicio, unido en orden, y declara culpable a Octavio Luna.
+-Confíe en mí, sé que fue él|El tribunal exige pruebas.
+-El sobrino dice que Octavio le cae mal|Una opinión no prueba nada.
+#Epílogo. La última página
+Narrador|La biblioteca de don Aurelio se abre al público. En la primera estantería, Clara coloca una tarjeta: los libros guardan historias, y también verdades.
+Compañero|Caso cerrado, jefe. Su novela está completa.
