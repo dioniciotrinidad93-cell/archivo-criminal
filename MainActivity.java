@@ -31,7 +31,6 @@ public class MainActivity extends Activity {
     SharedPreferences p;
     static final float[] TONOS = {1f, .9f, 1.1f, 1.2f, 1.3f, .8f, .65f, .75f, 1.4f};
     static final int[] COLORES = {0xFFFFD54F, 0xFF4FC3F7, 0xFF81C784, 0xFFCE93D8, 0xFFFFAB91, 0xFF80CBC4, 0xFFEF9A9A, 0xFFB0BEC5, 0xFFF48FB1};
-    SharedPreferences p;
     boolean enMenu, ocupado, conMusica = true;
     MediaPlayer melodia;
     LinearLayout caja;
