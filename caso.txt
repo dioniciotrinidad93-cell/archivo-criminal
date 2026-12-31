@@ -176,3 +176,41 @@ AbogadoDefensa|Mi cliente solo quería cuidar la cartera.
 &Restaurante|Lola, la cocinera|¿Conoce al hombre?|Es don Julián, pide café diario.|¿Venía solo?|Con su socio Darío.
 #Epílogo. Un nombre recuperado
 Narrador|Don Julián recuerda su nombre y abraza a su familia.
+
+%El audio de medianoche
+*Rosa la enfermera|Testigo|m|¿A qué hora salió el paciente?|hora,salió,cuándo|Salió a las once y media, con un hombre de chamarra.|¿Quién lo acompañaba?|quién,acompañ,hombre|Dijo que era su hermano, Iván.
+*Iván|Sospechoso|h|¿Dónde estuvo anoche?|dónde,anoche|En casa, dormido toda la noche.|¿Tiene hermanos?|herman|No. Soy hijo único.
+&Hospital|el camillero Toño|¿Vio salir a alguien?|Sí, dos hombres por urgencias.|¿Iban en coche?|En un auto gris.
+&Calle|la florista Irma|¿Vio un auto gris?|Sí, se fue hacia el muelle.|¿Quién manejaba?|Un hombre con chamarra.
+#Nivel 1. El paciente desaparecido
+@timbre
+!A medianoche llegó un audio: Ayúdenme.
+^Rosa la enfermera
+Narrador|El señor Damián desapareció del hospital. Solo dejó un audio pidiendo ayuda.
+?¿A quién buscamos?
++Al hombre que dijo ser su hermano|Iván es el nombre que dio.
+-A la enfermera|Ella pidió ayuda desde el principio.
+#Nivel 2. La mentira
+^Iván
+Compañero|Jefe, llame a Iván y compare lo que dice.
+?¿Qué lo delata?
++Se presentó como hermano, pero es hijo único|La mentira lo coloca en la escena. Damián aparece a salvo en el muelle.
+-Que estaba dormido|Dormir no es delito.
+%El pedido equivocado
+*Memo el cajero|Testigo|h|¿Quién hizo el pedido?|quién,pedido|Una mujer. Pagó en efectivo y pidió entrega a las nueve.|¿Dejó algún dato?|dato,número,teléfono|Dejó el número de Lucía.
+*Lucía|Sospechoso|m|¿Usted pidió la cena?|pedi,cena|Yo no ceno fuera. A las nueve estaba en el teatro.|¿Conoce a la víctima?|conoce,víctima|Sí, y sé que su socia Nora tenía mi número.
+&Restaurante|la mesera Pili|¿Quién recogió el pedido?|Una señora con delantal de chef.|¿La conoce?|Creo que se llama Nora.
+#Nivel 1. La cena trampa
+@mensaje
+!Las joyas desaparecieron mientras la víctima abría la puerta al repartidor.
+^Memo el cajero
+Narrador|Una cena que nadie pidió sirvió de distracción para un robo.
+?¿Qué sigue?
++Hablar con la dueña del número|Lucía puede aclararlo.
+-Arrestar al repartidor|Solo hizo su trabajo.
+#Nivel 2. El número prestado
+^Lucía
+Compañero|Llamemos a Lucía.
+?¿Quién organizó el robo?
++Nora, la socia|Tenía el número y recogió el pedido. Las joyas estaban en su delantal.
+-Lucía|El teatro confirma su coartada.

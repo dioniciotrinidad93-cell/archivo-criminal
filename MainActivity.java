@@ -44,6 +44,8 @@ public class MainActivity extends Activity {
     final ArrayDeque<String[]> cola = new ArrayDeque<>();
     final Handler ui = new Handler(Looper.getMainLooper());
     final Sonidos sonidos = new Sonidos();
+    final Extras extras = new Extras(this);
+    final List<List<String[]>> contactos = new ArrayList<>();
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -60,7 +62,8 @@ public class MainActivity extends Activity {
         try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("caso.txt"), "UTF-8"))) {
             String s;
             while ((s = r.readLine()) != null) {
-                if (s.startsWith("%")) { casos.add(new ArrayList<List<String>>()); titulos.add(s.substring(1)); lugares.add(new ArrayList<String[]>()); }
+                if (s.startsWith("%")) { casos.add(new ArrayList<List<String>>()); titulos.add(s.substring(1)); lugares.add(new ArrayList<String[]>()); contactos.add(new ArrayList<String[]>()); }
+                else if (s.startsWith("*")) contactos.get(casos.size() - 1).add(s.substring(1).split("\\|"));
             else if (s.startsWith("&")) lugares.get(casos.size() - 1).add(s.substring(1).split("\\|"));
                 else if (s.startsWith("#")) casos.get(casos.size() - 1).add(new ArrayList<String>(Collections.singletonList(s)));
                 else if (!s.isEmpty()) { List<List<String>> c = casos.get(casos.size() - 1); c.get(c.size() - 1).add(s); }
@@ -182,6 +185,7 @@ public class MainActivity extends Activity {
     }
 
     void tarjeta(String rol, String dicho) {
+        if (!rol.equals("Narrador")) extras.avatar(rol, extras.esMujer(rol, dicho));
         SpannableString s = new SpannableString(etiqueta(rol) + "\n" + dicho);
         int i = Math.max(0, Arrays.asList(ROLES).indexOf(rol));
         s.setSpan(new ForegroundColorSpan(COLORES[i]), 0, etiqueta(rol).length(), 0);
@@ -251,14 +255,14 @@ public class MainActivity extends Activity {
         pantalla("¿A dónde vamos?");
         Set<String> nombres = new LinkedHashSet<>();
         for (String[] x : lugares.get(caso)) nombres.add(x[0]);
-        for (String n : nombres) boton(n, () -> lugar(n));
+        for (String n : nombres) boton(n, () -> extras.garaje(n));
         boton("Evento sorpresa en el camino", this::evento);
         boton("Volver al caso", this::abrirCaso);
     }
 
     void lugar(String nombre) {
         pantalla(nombre);
-        sonido("puerta");
+        sonido(nombre.contains("Restaurante") ? "restaurante" : nombre.contains("Hospital") ? "hospital" : nombre.contains("Calle") ? "calle" : "puerta");
         for (String[] x : lugares.get(caso)) if (x[0].equals(nombre)) boton("Hablar con " + x[1], () -> persona(x));
         boton("Ir a otro lugar", this::escenas);
     }
@@ -317,6 +321,7 @@ public class MainActivity extends Activity {
             boton("Caso " + (i + 1) + ": " + titulos.get(i) + (n >= casos.get(i).size() ? " (resuelto)" : ""), () -> { caso = c; abrirCaso(); });
         }
         boton("Mi compañero de investigación", this::companero);
+        boton("Vestuario de personajes", extras::vestuario);
         boton("Configurar voces", this::voces);
         boton("Mis medallas", this::medallas);
         boton("Sonidos, vibración y letra", this::opciones);
@@ -329,10 +334,11 @@ public class MainActivity extends Activity {
         pantalla(titulos.get(caso));
         if (p.getInt("nivel" + suf(), 0) < casos.get(caso).size()) boton("Jugar", this::nivel);
         boton("Investigar escenas", this::escenas);
+        boton("Teléfono", () -> extras.telefono(this::abrirCaso));
         boton("Libreta de pistas", this::libreta);
         boton("Mi novela criminal", this::novela);
         boton("Empezar este caso de nuevo", () -> new AlertDialog.Builder(this).setMessage("¿Borrar el avance de este caso?")
-            .setPositiveButton("Sí", (d, w) -> { p.edit().remove("nivel" + suf()).remove("novela" + suf()).remove("fallos" + suf()).apply(); abrirCaso(); })
+            .setPositiveButton("Sí", (d, w) -> { p.edit().remove("nivel" + suf()).remove("novela" + suf()).remove("fallos" + suf()).remove("contactados").apply(); abrirCaso(); })
             .setNegativeButton("No", null).show());
         boton("Volver al menú", this::menu);
     }
@@ -359,11 +365,12 @@ public class MainActivity extends Activity {
         pantalla(titulo);
         List<String[]> dialogos = new ArrayList<>();
         List<String> opciones = new ArrayList<>();
-        String pregunta = null, ayuda = null, ambiente = null;
+        String pregunta = null, ayuda = null, ambiente = null, llamar = null;
         for (String s : l.subList(1, l.size())) {
             char c = s.charAt(0);
             if (c == '?') pregunta = s.substring(1);
             else if (c == '+' || c == '-' || c == '~') opciones.add(s);
+            else if (c == '^') llamar = s.substring(1);
             else if (c == '=') ayuda = s.substring(1);
             else if (c == '@') ambiente = s.substring(1);
             else if (c == '!') texto("Nueva pista: " + s.substring(1));
@@ -377,7 +384,11 @@ public class MainActivity extends Activity {
         if (ambiente != null) { sonido(ambiente); vibrar(0, 40, 80, 40, 80, 40); }
         boton("Escuchar escena", () -> { callar(); for (String[] d : dialogos) hablar(d[0], d[1]); });
         boton("Detener narración", this::callar);
-        if (pregunta == null) boton("Cerrar el caso", () -> {
+        if (llamar != null && !p.getStringSet("contactados", new HashSet<String>()).contains(caso + ":" + llamar)) {
+            texto("Para avanzar, llame o envíe un mensaje de voz a " + llamar + ".");
+            boton("Abrir el teléfono", () -> extras.telefono(this::nivel));
+        }
+        else if (pregunta == null) boton("Cerrar el caso", () -> {
             guardar(titulo, dialogos, "");
             p.edit().putInt("nivel" + suf(), n + 1).apply();
             novela();
